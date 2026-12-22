@@ -1,0 +1,19 @@
+@rootUrl = http://localhost:5154
+
+GET {{rootUrl}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{rootUrl}}/weatherforecast/
+Accept: application/json
+
+### 
+
+GET {{rootUrl}}/api/users
+Accept: application/json
+
+###
+GET {{rootUrl}}/api/users/1
+Accept: application/json
+
