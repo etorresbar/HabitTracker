@@ -1,7 +1,9 @@
 using HabitTracker.Server.Data;
 using HabitTracker.Server.Models;
 using HabitTracker.Server.Models.DTOs;
+using HabitTracker.Server.Models.DTOs.Categories;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
@@ -48,16 +50,35 @@ namespace HabitTracker.Server.Controllers
             _context.Categories.Add(category);
             await _context.SaveChangesAsync();
             
-            return Ok(new 
-            { 
+            return Ok(new CategoryDto
+            (
                 category.Id, 
                 category.Name, 
-                IsDefault = false
-            });
+                false
+            ));
+        }
+
+        [HttpGet("manage")]
+        public async Task<ActionResult<List<CategoryDetailDto>>> Manage ()
+        {
+            var userId = GetUserId();
+            if (userId is null) return Unauthorized();
+
+            var list = await _context.Categories
+                .Where(c => c.UserId == null || c.UserId == userId)
+                .OrderBy(c => c.Name)
+                .Select(c => new CategoryDetailDto(
+                    c.Id,
+                    c.Name,
+                    c.UserId == null,
+                    _context.Entries.Count(e => e.CategoryId == c.Id && e.UserId == userId)))
+                .ToListAsync();
+            
+            return Ok(list);
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<CategoryDto>> Update(int id, CreateCategoryDto dto)
+        public async Task<ActionResult<CategoryDto>> Rename(int id, CreateCategoryDto dto)
         {
             var userId = GetUserId();
             if (userId is null) return Unauthorized();
@@ -65,27 +86,54 @@ namespace HabitTracker.Server.Controllers
             var category = await _context.Categories.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
             if (category is null) return NotFound();
             
-            category.Name = dto.Name;
+            var name = dto.Name.Trim();
+            var exists = await _context.Categories.AnyAsync(c =>
+                c.Id != id 
+                && c.Name.ToLower() == name.ToLower() 
+                && (c.UserId == null || c.UserId == userId));
+            
+            if (exists) return Conflict (new { message = "That category already exists."});
+            category.Name = name;
             await _context.SaveChangesAsync();
             
-            return Ok (new
-            {
+            return Ok (new CategoryDto
+            (
                 category.Id, 
                 category.Name, 
-                IsDefault = false
-            });
+                false
+            ));
         }
+        
         [HttpDelete("{id}")]
-        public async Task<ActionResult> Delete (int id)
+        public async Task<IActionResult> Delete (int id, [FromQuery] int? reassigntTo)
         {
             var userId = GetUserId();
 
             var category = await _context.Categories.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
             if (category is null) return NotFound();
 
-            if (await _context.Entries.AnyAsync(e => e.CategoryId == id))
-                return Conflict(new { message = "This category has movements. Reassignm them first."});
-            
+            await using var tx = await _context.Database.BeginTransactionAsync();
+
+            var inUse = await _context.Entries.CountAsync(e => e.CategoryId == id);
+            if (inUse > 0)
+            {
+                if (reassigntTo is null)
+                    return Conflict (new { message = $"This category has {inUse} movements. Choose a category to move them to.", entryCount = inUse});
+                
+                if (reassigntTo == id)
+                    return BadRequest(new { message = "Choose a different category." });
+
+                var targetOk = await _context.Categories.AnyAsync(c => 
+                    c.Id == reassigntTo && (c.UserId == null || c.UserId == userId));
+                
+                if (!targetOk) 
+                    return BadRequest(new { message = "Target category not found."});
+                
+                await _context.Entries
+                    .Where(e => e.CategoryId == id)
+                    .ExecuteUpdateAsync(s => s.SetProperty(e => e.CategoryId, reassigntTo.Value));
+            }
+
             _context.Categories.Remove(category);
             await _context.SaveChangesAsync();
             return NoContent();

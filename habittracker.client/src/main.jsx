@@ -5,6 +5,7 @@ import Login from './Login2'
 import Dashboard from './Dashboard'
 import ProtectedRoute from './ProtectedRoute'
 import Profile from './Profile'
+import Categories from './Categories'
 
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
@@ -24,10 +25,18 @@ createRoot(document.getElementById('root')).render(
           path="/dashboard"
           element={
             <ProtectedRoute>
-              <Dashboard></Dashboard>
+              <Dashboard/>
             </ProtectedRoute>
           }
-          />
+        />
+        <Route 
+          path="/categories"
+          element={
+            <ProtectedRoute>
+              <Categories/>
+            </ProtectedRoute>
+          }
+        />
         </Routes>
     </BrowserRouter>
   </StrictMode>,

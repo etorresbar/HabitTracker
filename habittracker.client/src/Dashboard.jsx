@@ -147,6 +147,10 @@ export default function Dashboard() {
               className="px-5 h-10 rounded-full text-white bg-indigo-500 hover:opacity-90 transition-opacity">
               My profile
             </button>
+            <button onClick={() => navigate("/categories")}
+              className="px-5 h-10 rounded-full border border-gray-300 text-gray-700 hover:bg-gray-100">
+              Categories
+            </button>
             <button onClick={logout}
               className="px-5 h-10 rounded-full border border-gray-300 text-gray-700 hover:bg-gray-100">
               Logout
