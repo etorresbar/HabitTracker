@@ -28,7 +28,7 @@ namespace HabitTracker.Server.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult> Create(CreateCategoryDto dto)
+        public async Task<ActionResult<CategoryDto>> Create(CreateCategoryDto dto)
         {
             var userId = GetUserId();
             if (userId is null) return Unauthorized();
@@ -44,12 +44,38 @@ namespace HabitTracker.Server.Controllers
                 Name = name,
                 UserId = userId
             };
+            
             _context.Categories.Add(category);
             await _context.SaveChangesAsync();
-            return Ok(new { category.Id, category.Name, IsDefault = false});
+            
+            return Ok(new 
+            { 
+                category.Id, 
+                category.Name, 
+                IsDefault = false
+            });
         }
 
-        [HttpDelete]
+        [HttpPut("{id}")]
+        public async Task<ActionResult<CategoryDto>> Update(int id, CreateCategoryDto dto)
+        {
+            var userId = GetUserId();
+            if (userId is null) return Unauthorized();
+
+            var category = await _context.Categories.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
+            if (category is null) return NotFound();
+            
+            category.Name = dto.Name;
+            await _context.SaveChangesAsync();
+            
+            return Ok (new
+            {
+                category.Id, 
+                category.Name, 
+                IsDefault = false
+            });
+        }
+        [HttpDelete("{id}")]
         public async Task<ActionResult> Delete (int id)
         {
             var userId = GetUserId();
