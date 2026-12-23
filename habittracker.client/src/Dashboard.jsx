@@ -36,10 +36,10 @@ export default function Dashboard() {
 
   const [searchText, setSearchText] = React.useState(params.search ?? '')
 
-  const update = (changes) => {
+  const update = (changes, options) => {
     const next = { ...params, page: '1', ...changes }   // any filter change goes back to page 1
     const clean = Object.fromEntries(Object.entries(next).filter(([, v]) => v !== '' && v != null))
-    setSearchParams(clean)
+    setSearchParams(clean, options)
   }
 
   const toggleSort = (col) =>
@@ -79,6 +79,13 @@ export default function Dashboard() {
     load()
   }, [])
 
+  React.useEffect(() => {
+    const t = setTimeout(() => {
+      const text = searchText.trim()
+      if (text !== (params.search ?? '')) update ({search: text}, { replace: true})
+    }, 400)
+    return () => clearTimeout(t)
+  }, [searchText])
   // ---- entries: every time the URL filters change (or after a save/delete) ----
   React.useEffect(() => {
     let cancelled = false
@@ -178,13 +185,19 @@ export default function Dashboard() {
             </select>
           </label>
           <form onSubmit={(e) => { e.preventDefault(); update({ search: searchText.trim() }) }}
-            className="flex gap-2 flex-1 min-w-48">
+            className="flex gap-2 flex-1 min-w-64">
             <input value={searchText} onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Search commerce or notes" className={`${fieldClass} flex-1`} />
-            <button type="submit" className="px-4 h-10 rounded-xl border border-gray-300 hover:bg-gray-100">Search</button>
+              placeholder="Search commerce or notes"
+              className={`${fieldClass} flex-1 min-w-0`} />
+            <button type="submit"
+              className="px-4 h-10 rounded-xl border border-gray-300 hover:bg-gray-100 shrink-0 whitespace-nowrap">
+              Search
+            </button>
           </form>
           <button onClick={() => { setSearchText(''); setSearchParams({}) }}
-            className="px-4 h-10 text-gray-500 hover:text-gray-900">Reset</button>
+            className="px-4 h-10 text-gray-500 hover:text-gray-900 shrink-0 whitespace-nowrap">
+            Reset
+          </button>
           <button onClick={() => setModal({ entry: null })}
             className="px-5 h-10 rounded-full text-white bg-indigo-500 hover:opacity-90 transition-opacity">
             + Add movement
