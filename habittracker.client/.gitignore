@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+bin/
+obj/
+.vs/
+*.user
+.env
+.env.*
+!.env.example

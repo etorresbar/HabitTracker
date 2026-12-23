@@ -1,8 +1,8 @@
 import React from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import EntryModal from './EntryModal'
+import { API_URL } from './config' 
 
-const API_URL = 'http://localhost:5154/api'
 const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' })
 const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` })
 const localDate = (d) => d.toLocaleDateString('en-CA') // yyyy-MM-dd in the user's own timezone

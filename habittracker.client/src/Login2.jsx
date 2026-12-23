@@ -1,7 +1,6 @@
 import React from 'react'
 import { useNavigate } from 'react-router-dom' 
-
-const API_URL = 'http://localhost:5154/api/auth'
+import { API_URL } from './config'
 
 const UserIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
@@ -39,7 +38,7 @@ const App = () => {
 
             // const endpoint = state === "login" ? "login" : "register"
 
-            const res = await fetch (`${API_URL}/${isLogin ? "login" : "register"}`,{
+            const res = await fetch (`${API_URL}/auth/${isLogin ? "login" : "register"}`,{
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(body),

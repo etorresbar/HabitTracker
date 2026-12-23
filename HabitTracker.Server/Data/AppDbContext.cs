@@ -2,22 +2,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HabitTracker.Server.Data
 {
-    public class AppDbContext : DbContext
+    public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
     {
-        protected readonly IConfiguration Configuration;
-
-        public AppDbContext(IConfiguration configuration)
-        {
-            Configuration = configuration;
-        }
-
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        {
-            optionsBuilder
-                .UseNpgsql(Configuration.GetConnectionString("DefaultConnection"))
-                .UseSnakeCaseNamingConvention();
-        }
-
         public DbSet<Models.Users> Users { get; set; }
         public DbSet<Models.Categories> Categories { get; set; }
 
@@ -58,7 +44,7 @@ namespace HabitTracker.Server.Data
                 entity.HasOne<Models.Categories>()
                     .WithMany()
                     .HasForeignKey(e => e.CategoryId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                    .OnDelete(DeleteBehavior.Restrict);
             });
         }
 

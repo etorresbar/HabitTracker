@@ -1,7 +1,9 @@
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
+import { API_URL } from './config' 
 
-const API_URL = 'http://localhost:5154/api/categories'
+const CATEGORIES_URL = `${API_URL}/categories`
+
 const headers = () => ({
   'Content-Type': 'application/json',
   Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -10,7 +12,7 @@ const errorText = (d) => d.message ?? Object.values(d.errors ?? {}).flat()[0] ??
 
 async function api(path, options = {}) 
 {
-    const res = await fetch(`${API_URL}${path}`, { ...options, headers: headers() })    
+    const res = await fetch(`${CATEGORIES_URL}${path}`, { ...options, headers: headers() })    
     const data = await res.json().catch( () => ({}))
     return { ok: res.ok, status: res.status, data}
 }

@@ -105,9 +105,10 @@ namespace HabitTracker.Server.Controllers
         }
         
         [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete (int id, [FromQuery] int? reassigntTo)
+        public async Task<IActionResult> Delete (int id, [FromQuery] int? reassignTo)
         {
             var userId = GetUserId();
+            if (userId is null) return Unauthorized();
 
             var category = await _context.Categories.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
             if (category is null) return NotFound();
@@ -117,25 +118,26 @@ namespace HabitTracker.Server.Controllers
             var inUse = await _context.Entries.CountAsync(e => e.CategoryId == id);
             if (inUse > 0)
             {
-                if (reassigntTo is null)
+                if (reassignTo is null)
                     return Conflict (new { message = $"This category has {inUse} movements. Choose a category to move them to.", entryCount = inUse});
                 
-                if (reassigntTo == id)
+                if (reassignTo == id)
                     return BadRequest(new { message = "Choose a different category." });
 
                 var targetOk = await _context.Categories.AnyAsync(c => 
-                    c.Id == reassigntTo && (c.UserId == null || c.UserId == userId));
+                    c.Id == reassignTo && (c.UserId == null || c.UserId == userId));
                 
                 if (!targetOk) 
                     return BadRequest(new { message = "Target category not found."});
                 
                 await _context.Entries
                     .Where(e => e.CategoryId == id)
-                    .ExecuteUpdateAsync(s => s.SetProperty(e => e.CategoryId, reassigntTo.Value));
+                    .ExecuteUpdateAsync(s => s.SetProperty(e => e.CategoryId, reassignTo.Value));
             }
 
             _context.Categories.Remove(category);
             await _context.SaveChangesAsync();
+            await tx.CommitAsync();
             return NoContent();
         }
     }

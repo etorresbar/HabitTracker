@@ -1,6 +1,6 @@
 import React from 'react'
+import { API_URL } from './config'
 
-const API_URL = 'http://localhost:5154/api'
 const NEW_CATEGORY = '__new__'
 const authHeaders = () => ({
   "Content-Type": "application/json",

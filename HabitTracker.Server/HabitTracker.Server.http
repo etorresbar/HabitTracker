@@ -3,11 +3,6 @@
 GET {{rootUrl}}/openapi/v1.json
 Accept: application/json
 
-###
-
-GET {{rootUrl}}/weatherforecast/
-Accept: application/json
-
 ### 
 
 GET {{rootUrl}}/api/users
