@@ -145,3 +145,4 @@
 /Users/lalo/Documents/projects/HabitTracker/HabitTracker.Server/bin/Debug/net11.0/Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
 /Users/lalo/Documents/projects/HabitTracker/HabitTracker.Server/bin/Debug/net11.0/Microsoft.IdentityModel.Tokens.dll
 /Users/lalo/Documents/projects/HabitTracker/HabitTracker.Server/bin/Debug/net11.0/System.IdentityModel.Tokens.Jwt.dll
+/Users/lalo/Documents/projects/HabitTracker/HabitTracker.Server/obj/Debug/net11.0/HabitTracker.Server.sourcelink.json

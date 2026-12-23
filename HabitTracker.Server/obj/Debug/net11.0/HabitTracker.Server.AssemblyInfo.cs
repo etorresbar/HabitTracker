@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("HabitTracker.Server")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+02fdf9b22c735913b6691aeff90654dd636034d0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+63cca2f83174bd4227aa9073a54e60d250b4d9bf")]
 [assembly: System.Reflection.AssemblyProductAttribute("HabitTracker.Server")]
 [assembly: System.Reflection.AssemblyTitleAttribute("HabitTracker.Server")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

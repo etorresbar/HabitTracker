@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using HabitTracker.Server.Models;
 using HabitTracker.Server.Models.DTOs;
+using HabitTracker.Server.Models.DTOs.Entries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -31,28 +32,75 @@ namespace HabitTracker.Server.Controllers
 
         //list of entries
         [HttpGet("mine")]
-        public async Task<ActionResult<List<EntryDto>>> Mine()
+        public async Task<ActionResult<PagedResult<EntryDto>>> Mine([FromQuery] EntryQueryDto q)
         {
-            var value = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+            var userId = GetUserId();
+            if (userId is null) return Unauthorized();
 
-            if (!int.TryParse(value, out var userId)) return Unauthorized();
+            // defaults for current month
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var from = q.From ?? new DateOnly(today.Year, today.Month, 1);
+            var to = q.To ?? from.AddMonths(1).AddDays(-1);
 
-            var entries = await _context.Entries
-                .Where(e => e.UserId == userId)
-                .OrderByDescending(e => e.Date)
-                .Join(_context.Categories, e => e.CategoryId, c => c.Id,
-                    (e, c) => new EntryDto(
-                        e.Id,
-                        e.Commerce,
-                        e.Amount,
-                        c.Id,
-                        c.Name,
-                        e.Date,
-                        e.Notes
+            if (to < from)
+                return BadRequest(new { message = "The end date must be after the start date."});
+            if (to.DayNumber - from.DayNumber > 365)
+                return BadRequest(new { message = "The date range can't be longer than a year."});
+
+            var page = Math.Max(1, q.Page);
+            var pageSize = Math.Clamp(q.PageSize, 1, 100);
+
+            var fromDt = DateTime.SpecifyKind(from.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+            var toExclusive = DateTime.SpecifyKind(to.AddDays(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+
+            var query = _context.Entries
+                .Where(e => e.UserId == userId && e.Date >= fromDt && e.Date < toExclusive);
+            
+            if (q.CategoryId is int categoryId)
+                query = query.Where(e => e.CategoryId == categoryId);
+            
+            if (!string.IsNullOrWhiteSpace(q.Search))
+            {
+                var s = q.Search.Trim();
+                query = query.Where(e => e.Commerce.ToLower().Contains(s) || (e.Notes != null && e.Notes.ToLower().Contains(s)));
+            }
+
+            // totals for the whole list
+            var total = await query.CountAsync();
+            var totalAmount = await query.SumAsync(e => (decimal?) e.Amount) ?? 0;
+
+            var joined = query.Join(_context.Categories, e => e.CategoryId, c => c.Id,
+                (e, c) => new { Entry = e, CategoryName = c.Name});
+
+            var desc = q.SortDir.Equals("desc", StringComparison.OrdinalIgnoreCase);
+            var ordered = (q.SortBy.ToLower(), desc) switch
+            {
+                ("amount", true)    => joined.OrderByDescending(x => x.Entry.Amount),
+                ("amount", false)   => joined.OrderBy(x => x.Entry.Amount),
+                ("commerce", true)  => joined.OrderByDescending(x => x.Entry.Commerce),
+                ("commerce", false) => joined.OrderBy(x => x.Entry.Commerce),
+                ("category", true)  => joined.OrderByDescending(x => x.CategoryName),
+                ("category", false) => joined.OrderBy(x => x.CategoryName),
+                (_, true)           => joined.OrderByDescending(x => x.Entry.Date),
+                _                   => joined.OrderByDescending(x => x.Entry.Date)
+            };
+
+            var items = await ordered
+                .ThenBy(x => x.Entry.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(x => new EntryDto(
+                    x.Entry.Id,
+                    x.Entry.Commerce,
+                    x.Entry.Amount,
+                    x.Entry.CategoryId,
+                    x.CategoryName,
+                    x.Entry.Date,
+                    x.Entry.Notes
                 ))
                 .ToListAsync();
 
-            return Ok(entries);
+            return Ok(new PagedResult<EntryDto>(items, total, page, pageSize, totalAmount));
         }
     
         //create new entry

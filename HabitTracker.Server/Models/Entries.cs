@@ -13,6 +13,6 @@ namespace HabitTracker.Server.Models
         public string Commerce { get; set; } = null!;
         public DateTime Date { get; set; }
         public decimal Amount { get; set; }
-        public string? Notes { get; set; } = null!;
+        public string? Notes { get; set; } 
     }
 }

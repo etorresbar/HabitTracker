@@ -50,6 +50,7 @@ namespace HabitTracker.Server.Data
                 entity.Property(e => e.CategoryId).IsRequired();
                 entity.Property(e => e.Date).IsRequired();
                 entity.Property(e => e.Amount).IsRequired();
+                entity.HasIndex(e => new { e.UserId, e.Date });
                 entity.HasOne<Models.Users>()
                     .WithMany()
                     .HasForeignKey(e => e.UserId)
