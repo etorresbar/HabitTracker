@@ -30,7 +30,7 @@ jobs:
       
       - name: Test
         run: dotnet test HabitTracker.slnx --no-build --configuration Release --verbosity normal
-      
+    
   frontend:
     runs-on: ubuntu-latest
     defaults: 
@@ -53,5 +53,33 @@ jobs:
       
       - name: Build
         run: npm run build
+  
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
+      - name: Create .env for CI
+        run: |
+          echo "POSTGRES_PASSWORD=ci-password" >> .env
+          echo "JWT_KEY=$(openssl rand -base64 32)" >> .env
+        
+      - name: Build and start the stack
+        run: docker compose up -d --build
+      
+      - name: Wait for the API to be ready
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:5154/health/ready; then exit 0; fi
+            sleep 2
+          done 
+          echo "API did not become ready in time"
+          exit 1
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+      
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
 # testing build
