@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: habit_tracker
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d habit_tracker"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "127.0.0.1:5433:5432"
+  
+  api:
+    build:
+      context: .
+      dockerfile: HabitTracker.Server/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=habit_tracker;Username=postgres;Password=${POSTGRES_PASSWORD}
+      Jwt__Key: ${JWT_KEY}
+      Jwt__Issuer: HabitTracker.Server
+      Jwt__Audience: HabitTracker.Client
+      Jwt__ExpiresMinutes: "60"
+      Cors__AllowedOrigins__0: http://localhost:3000
+      RunMigrationsOnStartup: "true"
+    ports:
+      - "5154:8080"
+  
+  web: 
+    build:
+      context: ./habittracker.client
+      args:
+        VITE_API_URL: http://localhost:5154/api
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
+
+volumes:
+  pgdata:
